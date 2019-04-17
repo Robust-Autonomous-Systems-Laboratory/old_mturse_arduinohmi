@@ -7,24 +7,22 @@
 #include "ros.h"
 #include <std_msgs/String.h>
 #include <Adafruit_NeoPixel.h>
-
-/* Set up sound board */
 #include "SerialMP3Player.h"
 
-#define TX 11
-#define RX 10
+#define TX 11	// TX pin for sound board
+#define RX 10	// RX pin for sound board
 
-SerialMP3Player mp3(RX,TX);
+SerialMP3Player mp3(RX,TX);	// Initialize sound board serial connection object
 
 int soundSelect = -1;   // Keeps track of what sound we should be playing next
-int prevState = -1;
+int currentState = -1;  // Keeps track of whether we are in autonomous mode or not
 
 /* Setup LED */
 #define LED_PIN     6
 #define BRIGHTNESS 50
 #define LED_COUNT  60
 
-Adafruit_NeoPixel strip(LED_COUNT, LED_PIN, NEO_GRBW);
+Adafruit_NeoPixel strip(LED_COUNT, LED_PIN, NEO_GRBW);  // Initialize LED strip object
 
 /* ROS Node Handle */
 ros::NodeHandle nh;
@@ -38,7 +36,7 @@ void messageCb(const std_msgs::bool& msg)
 {
 	if (prevState != *msg)
 	{
-		prevState = *msg;
+		currentState = *msg;
 		soundSelect = *msg;
 	}
 }
@@ -47,16 +45,16 @@ ros::Subscriber<std_msgs::bool> sub("/eps_controller/eps_controller/request_auto
 
 void setup()
 {
-	strip.begin();           // INITIALIZE NeoPixel strip object
-    strip.show();            // Turn OFF all pixels ASAP
+	strip.begin();                   // INITIALIZE NeoPixel strip object
+    strip.show();                    // Turn OFF all pixels ASAP
     strip.setBrightness(BRIGHTNESS); // Set BRIGHTNESS to about 1/5 (max = 255)
 	
-	delay(500);  // Make sure sound board has booted
+	delay(500);                      // Make sure sound board has booted
 	Serial.begin(9600);
 	mp3.begin(9600);
 	delay(500);
 
-	sendCommand(CMD_SEL_DEV, DEV_TF);
+	sendCommand(CMD_SEL_DEV, DEV_TF);  // Send SD card select command to soundboard
 	delay(500);
   
 	// Initialize ros subscriber
@@ -93,6 +91,7 @@ void loop()
 	rainbowCycle(20);
 }
 
+/* This function manages the LED effect */
 void rainbowCycle(int SpeedDelay) {
   byte *c;
   uint16_t i, j;
