@@ -27,6 +27,43 @@ Adafruit_NeoPixel strip(LED_COUNT, LED_PIN, NEO_GRBW);  // Initialize LED strip 
 /* ROS Node Handle */
 ros::NodeHandle nh;
 
+byte * Wheel(byte WheelPos) {
+  static byte c[3];
+  
+  if(WheelPos < 85) {
+   c[0]=WheelPos * 3;
+   c[1]=255 - WheelPos * 3;
+   c[2]=0;
+  } else if(WheelPos < 170) {
+   WheelPos -= 85;
+   c[0]=255 - WheelPos * 3;
+   c[1]=0;
+   c[2]=WheelPos * 3;
+  } else {
+   WheelPos -= 170;
+   c[0]=0;
+   c[1]=WheelPos * 3;
+   c[2]=255 - WheelPos * 3;
+  }
+
+  return c;
+}
+
+/* This function manages the LED effect */
+void rainbowCycle(int SpeedDelay) {
+  byte *c;
+  uint16_t i, j;
+
+  for(j=0; j<256*5; j++) { // 5 cycles of all colors on wheel
+    for(i=0; i< LED_COUNT; i++) {
+      c=Wheel(((i * 256 / LED_COUNT) + j) & 255);
+      strip.setPixelColor(i, *c, *(c+1), *(c+2));
+    }
+    strip.show();
+    delay(SpeedDelay);
+  }
+}
+
 // --------------------------------------------------------------
 // Ros topic handler
 //
@@ -74,10 +111,12 @@ void loop()
 		case 0:
 		  mp3.play(1);
 		  soundSelect = -1;
+		  prevState = currentState;
 		  break;
 		case 1:
 		  mp3.play(2);
 		  soundSelect = -1;
+		  prevState = currentState;
 		  break;
 	}
 
@@ -89,41 +128,4 @@ void loop()
 	
 	// Process LED effect
 	rainbowCycle(20);
-}
-
-/* This function manages the LED effect */
-void rainbowCycle(int SpeedDelay) {
-  byte *c;
-  uint16_t i, j;
-
-  for(j=0; j<256*5; j++) { // 5 cycles of all colors on wheel
-    for(i=0; i< LED_COUNT; i++) {
-      c=Wheel(((i * 256 / LED_COUNT) + j) & 255);
-      strip.setPixelColor(i, *c, *(c+1), *(c+2));
-    }
-    strip.show();
-    delay(SpeedDelay);
-  }
-}
-
-byte * Wheel(byte WheelPos) {
-  static byte c[3];
-  
-  if(WheelPos < 85) {
-   c[0]=WheelPos * 3;
-   c[1]=255 - WheelPos * 3;
-   c[2]=0;
-  } else if(WheelPos < 170) {
-   WheelPos -= 85;
-   c[0]=255 - WheelPos * 3;
-   c[1]=0;
-   c[2]=WheelPos * 3;
-  } else {
-   WheelPos -= 170;
-   c[0]=0;
-   c[1]=WheelPos * 3;
-   c[2]=255 - WheelPos * 3;
-  }
-
-  return c;
 }
